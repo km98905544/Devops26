@@ -1,0 +1,96 @@
+
+name: "IAC Terraform Change Management Pipeline"
+
+on:
+  workflow_dispatch:
+    inputs:
+      tf_action:
+        description: "Select Plan, Apply or Destroy"
+        required: true
+        default: plan
+        type: choice
+        options:
+          - plan
+          - apply
+          - destroy
+
+env:
+  # Terraform log verbosity
+  TF_LOG: INFO
+
+  # AWS credentials
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+  # S3 bucket for Terraform state
+  BUCKET_TF_STATE: "tfiacstatebkt"
+
+jobs:
+  terraform:
+    name: "Terraform Infrastructure Change Management"
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        shell: bash
+        working-directory: ./terraform
+
+    steps:
+      # Step 1: Checkout repository
+      - name: Checkout the repository
+        uses: actions/checkout@v4
+
+      # Step 2: Setup Terraform
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.0
+
+      # Step 3: Terraform initialization
+      - name: Terraform Init
+        id: init
+        run: terraform init -backend-config="bucket=$BUCKET_TF_STATE"
+
+      # Step 4: Terraform validation
+      - name: Terraform Validate
+        id: validate
+        run: terraform validate
+
+      # Step 5: Terraform state list
+      - name: Terraform State List
+        run: terraform state list
+
+      # Step 6: Terraform plan
+      - name: Terraform Plan
+        id: plan
+        if: ${{ inputs.tf_action == 'plan' }}
+        run: |
+          terraform plan \
+            -no-color \
+            -input=false \
+            -var="vpc_tag_name=test_vpc_cli_tag"
+        continue-on-error: true
+
+      # Step 7: Check plan status
+      - name: Terraform Plan Status
+        if: steps.plan.outcome == 'failure'
+        run: exit 1
+
+      # Step 8: Terraform apply
+      - name: Terraform Apply
+        if: ${{ inputs.tf_action == 'apply' }}
+        run: |
+          terraform apply \
+            -auto-approve \
+            -input=false \
+            -var="vpc_tag_name=test_vpc_cli_tag"
+
+      # Step 9: Terraform destroy
+      - name: Terraform Destroy
+        if: ${{ inputs.tf_action == 'destroy' }}
+        run: |
+          terraform destroy \
+            -auto-approve \
+            -input=false \
+            -var="vpc_tag_name=test_vpc_cli_tag"
+
