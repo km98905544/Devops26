@@ -51,8 +51,8 @@ resource "aws_route" "terraform_test_route" {
 }
 
 // Security Group
-resource "aws_security_group" "terraform_test_sg" {
-  name        = "terraform_test_sg"
+resource "aws_security_group" "terraform_test_sg1" {
+  name        = "terraform_test_sg1"
   description = "Security group for public instances"
   vpc_id      = aws_vpc.terraform_test_vpc.id
 }
@@ -68,14 +68,14 @@ resource "aws_security_group_rule" "ingress_all" {
 }
 
 // Egress Rule (Outgoing Traffic)
-resource "aws_security_group_rule" "egress_all" {
-  type              = "egress"
-  from_port         = 0
-  to_port           = 65535
-  protocol          = "-1"
-  cidr_blocks       = ["0.0.0.0/0"]
-  security_group_id = aws_security_group.terraform_test_sg.id
-}
+//resource "aws_security_group_rule" "egress_all" {
+//  type              = "egress"
+//  from_port         = 0
+//  to_port           = 65535
+//  protocol          = "-1"
+//  cidr_blocks       = ["0.0.0.0/0"]
+//  security_group_id = aws_security_group.terraform_test_sg.id
+//}
 
 // Get Available Availability Zones
 data "aws_availability_zones" "available" {}
